@@ -21,7 +21,11 @@ app.use(
 app.use(express.json());
 
 // Connect to MongoDB
-connectDB();
+// ✅ Connect inside middleware — NOT at top level
+app.use(async (req, res, next) => {
+	await connectDB();
+	next();
+});
 
 // Routes
 app.use('/mail', mailRoute);

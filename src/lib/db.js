@@ -3,10 +3,18 @@ import mongoose from 'mongoose';
 let isConnected = false;
 
 async function connectDB() {
-	if (isConnected) return;
+	try {
+		const uri = process.env.MONGO_URI;
 
-	await mongoose.connect(process.env.MONGO_URI);
-	isConnected = true;
+		await mongoose.connect(uri, {
+			serverSelectionTimeoutMS: 5000,
+		});
+
+		isConnected = true;
+		console.log('MongoDB connected!');
+	} catch (error) {
+		console.error('MongoDB connection error:', error);
+	}
 }
 
 export { connectDB };
