@@ -1,39 +1,43 @@
-import { env } from 'cloudflare:workers';
 import { httpServerHandler } from 'cloudflare:node';
 import express from 'express';
-import dotenv from 'dotenv';
 import cors from 'cors';
-import mongoose from 'mongoose';
 import { connectDB } from './lib/db.js';
-
-// import routes
 import mailRoute from './router/mailRoute.js';
 
-dotenv.config();
-
 const app = express();
+
 app.use(
 	cors({
-		origin: '*', // Allow all origins (you can specify specific origins if needed)
-		credentials: true, // Allow cookies to be sent with requests
+		origin: '*',
 	}),
 );
-app.use(express.json());
+app.use(express.json({ limit: '500kb' }));
 
-// Connect to MongoDB
-// ✅ Connect inside middleware — NOT at top level
+let dbConnected = false;
+
 app.use(async (req, res, next) => {
-	await connectDB();
+	if (!dbConnected) {
+		try {
+			await connectDB();
+			dbConnected = true;
+		} catch (err) {
+			return res.status(503).json({ error: 'Database unavailable' });
+		}
+	}
 	next();
 });
 
-// Routes
 app.use('/mail', mailRoute);
 
-// Health check endpoint
 app.get('/', (req, res) => {
-	res.status(200).json({ message: 'this is a health check' });
+	res.status(200).json({ message: 'm-mail API is running' });
 });
 
-app.listen(3000);
+app.use((err, req, res, next) => {
+	console.error('Unhandled error:', err);
+	res.status(500).json({ error: 'Internal server error' });
+});
+app.listen(3000, () => {
+	console.log('m-mail API server is running on port 3000');
+});
 export default httpServerHandler({ port: 3000 });
