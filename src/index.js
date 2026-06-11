@@ -1,15 +1,35 @@
-/**
- * Welcome to Cloudflare Workers! This is your first worker.
- *
- * - Run `npm run dev` in your terminal to start a development server
- * - Open a browser tab at http://localhost:8787/ to see your worker in action
- * - Run `npm run deploy` to publish your worker
- *
- * Learn more at https://developers.cloudflare.com/workers/
- */
+import { env } from 'cloudflare:workers';
+import { httpServerHandler } from 'cloudflare:node';
+import express from 'express';
+import dotenv from 'dotenv';
+import cors from 'cors';
+import mongoose from 'mongoose';
+import { connectDB } from './lib/db.js';
 
-export default {
-	async fetch(request, env, ctx) {
-		return new Response("Hello World!");
-	},
-};
+// import routes
+import mailRoute from './router/mailRoute.js';
+
+dotenv.config();
+
+const app = express();
+app.use(
+	cors({
+		origin: '*', // Allow all origins (you can specify specific origins if needed)
+		credentials: true, // Allow cookies to be sent with requests
+	}),
+);
+app.use(express.json());
+
+// Connect to MongoDB
+connectDB();
+
+// Routes
+app.use('/mail', mailRoute);
+
+// Health check endpoint
+app.get('/', (req, res) => {
+	res.status(200).json({ message: 'this is a health check' });
+});
+
+app.listen(3000);
+export default httpServerHandler({ port: 3000 });
