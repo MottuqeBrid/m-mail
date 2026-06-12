@@ -9,12 +9,12 @@ const router = express.Router();
 router.post('/signup', async (req, res) => {
 	const { password, name, email } = req.body;
 	if (!password || !name || !email) {
-		res.status(400).json({ status: false, message: 'Invalid user data' });
+		return res.status(400).json({ success: false, message: 'Invalid user data' });
 	}
 	try {
 		const existingUser = await User.findOne({ email: email.toLowerCase() });
 		if (existingUser) {
-			return res.status(409).json({ status: false, message: 'Email already in use' });
+			return res.status(409).json({ success: false, message: 'Email already in use' });
 		}
 		const hashedPassword = await hashPassword(password);
 		const user = new User({
@@ -23,11 +23,11 @@ router.post('/signup', async (req, res) => {
 			password: hashedPassword,
 		});
 		await user.save();
-		const token = generateToken({ id: user._id, role: user.role });
-		res.status(201).json({ status: true, message: 'User created successfully', token });
+		const token = await generateToken({ id: user._id, role: user.role });
+		return res.status(201).json({ success: true, message: 'User created successfully', token });
 	} catch (err) {
 		console.error('POST /user error:', err);
-		res.status(500).json({ status: false, message: 'Failed to create user' });
+		return res.status(500).json({ success: false, message: 'Failed to create user' });
 	}
 });
 
@@ -36,27 +36,27 @@ router.post('/login', async (req, res) => {
 		const { email, password } = req.body;
 		const user = await User.findOne({ email: email.toLowerCase() });
 		if (!user) {
-			return res.status(401).json({ status: false, message: 'Invalid credentials' });
+			return res.status(401).json({ success: false, message: 'Invalid credentials' });
 		}
 		const isPasswordValid = await comparePassword(password, user.password);
 		if (!isPasswordValid) {
-			return res.status(401).json({ status: false, message: 'Invalid credentials' });
+			return res.status(401).json({ success: false, message: 'Invalid credentials' });
 		}
-		const token = generateToken({ id: user._id, role: user.role });
-		res.status(200).json({ status: true, message: 'Login successful', token });
+		const token = await generateToken({ id: user._id, role: user.role });
+		return res.status(200).json({ success: true, message: 'Login successful', token });
 	} catch (err) {
 		console.error('POST /user/login error:', err);
-		res.status(500).json({ status: false, message: 'Failed to login' });
+		return res.status(500).json({ success: false, message: 'Failed to login' });
 	}
 });
 
 router.get('/me', userMiddleware, async (req, res) => {
 	try {
-		const users = await User.findById(req.user.id).select('-password');
-		res.status(200).json({ status: true, message: 'Users retrieved successfully', users });
+		const user = await User.findById(req.user.id).select('-password');
+		return res.status(200).json({ success: true, message: 'Users retrieved successfully', user });
 	} catch (err) {
 		console.error('GET /user error:', err);
-		res.status(500).json({ status: false, message: 'Failed to retrieve users' });
+		return res.status(500).json({ success: false, message: 'Failed to retrieve users' });
 	}
 });
 

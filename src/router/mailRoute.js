@@ -1,46 +1,63 @@
 import express from 'express';
 import { Email } from '../models/emailModel.js';
+import { userMiddleware } from '../middleware/userMiddleware.js';
+import { User } from '../models/userModel.js';
 
 const router = express.Router();
 
-router.get('/', async (req, res) => {
+router.get('/:mail', userMiddleware, async (req, res) => {
 	try {
-		const { to, page = 1, limit = 20 } = req.query;
-		const pageNum = Math.max(1, parseInt(page));
-		const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
-		const skip = (pageNum - 1) * limitNum;
-
-		const query = to ? { to: to.toLowerCase() } : {};
-
-		const [emails, total] = await Promise.all([
-			Email.find(query).sort({ createdAt: -1 }).skip(skip).limit(limitNum).lean(),
-			Email.countDocuments(query),
-		]);
-
-		res.status(200).json({
-			emails,
-			pagination: {
-				page: pageNum,
-				limit: limitNum,
-				total,
-				pages: Math.ceil(total / limitNum),
-			},
-		});
+		const mail = req.params.mail;
+		if (!mail) {
+			return res.status(400).json({ error: 'Missing required parameter: mail' });
+		}
+		const user = await User.findById(req.user.id);
+		if (!user) {
+			return res.status(403).json({
+				message: 'User not found. Please log in again.',
+			});
+		}
+		const { tempMail } = user;
+		const hasAccess = tempMail.find((mail) => mail === mail.toLowerCase());
+		if (!hasAccess) {
+			return res.status(403).json({
+				message: 'You do not have access to this email.',
+			});
+		}
+		const emails = await Email.find({ to: mail.toLowerCase() }).sort({ createdAt: -1 });
+		res.status(200).json({ emails });
 	} catch (err) {
 		console.error('GET /mail error:', err);
 		res.status(500).json({ error: 'Failed to fetch emails' });
 	}
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:mail', userMiddleware, async (req, res) => {
 	try {
-		const email = await Email.findById(req.params.id);
+		const mail = req.params.mail;
+		if (!mail) {
+			return res.status(400).json({ error: 'Missing required parameter: mail' });
+		}
+		const user = await User.findById(req.user.id);
+		if (!user) {
+			return res.status(403).json({
+				message: 'User not found. Please log in again.',
+			});
+		}
+		const { tempMail } = user;
+		const hasAccess = tempMail.find((mail) => mail === mail.toLowerCase());
+		if (!hasAccess) {
+			return res.status(403).json({
+				message: 'You do not have access to this email.',
+			});
+		}
+		const email = await Email.findOne({ to: mail.toLowerCase() }).sort({ createdAt: -1 });
 		if (!email) {
 			return res.status(404).json({ error: 'Email not found' });
 		}
 		res.status(200).json({ email });
 	} catch (err) {
-		console.error('GET /mail/:id error:', err);
+		console.error('GET /mail/:mail error:', err);
 		res.status(500).json({ error: 'Failed to fetch email' });
 	}
 });
@@ -67,17 +84,41 @@ router.post('/', async (req, res) => {
 	}
 });
 
-router.delete('/:id', async (req, res) => {
+router.post('/create-temp-mail', userMiddleware, async (req, res) => {
 	try {
-		const email = await Email.findByIdAndDelete(req.params.id);
+		const { email } = req.body;
 		if (!email) {
-			return res.status(404).json({ error: 'Email not found' });
+			return res.status(400).json({ error: 'Missing required fields: email' });
 		}
-		res.status(200).json({ success: true });
+		const user = await User.findById(req.user.id);
+		if (!user) {
+			return res.status(403).json({
+				message: 'User not found. Please log in again.',
+			});
+		}
+		if (user.tempMail.some((mail) => mail === email.toLowerCase())) {
+			return res.status(400).json({ error: 'Temporary email already exists for this user' });
+		}
+		user.tempMail.push(email.toLowerCase());
+		await user.save();
+		res.status(201).json({ success: true });
 	} catch (err) {
-		console.error('DELETE /mail/:id error:', err);
-		res.status(500).json({ error: 'Failed to delete email' });
+		console.error('POST /mail error:', err);
+		res.status(500).json({ error: 'Failed to save email' });
 	}
 });
+
+// router.delete('/:id', async (req, res) => {
+// 	try {
+// 		const email = await Email.findByIdAndDelete(req.params.id);
+// 		if (!email) {
+// 			return res.status(404).json({ error: 'Email not found' });
+// 		}
+// 		res.status(200).json({ success: true });
+// 	} catch (err) {
+// 		console.error('DELETE /mail/:id error:', err);
+// 		res.status(500).json({ error: 'Failed to delete email' });
+// 	}
+// });
 
 export default router;

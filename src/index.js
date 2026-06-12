@@ -3,15 +3,17 @@ import express from 'express';
 import cors from 'cors';
 import { connectDB } from './lib/db.js';
 import mailRoute from './router/mailRoute.js';
+import userRoute from './router/userRoute.js';
 
 const app = express();
 
 app.use(
 	cors({
-		origin: '*',
+		origin: ['http://localhost:5173', 'http://localhost:5174', 'https://m-mail-frontend.pages.dev'],
+		credentials: true,
 	}),
 );
-app.use(express.json({ limit: '500kb' }));
+app.use(express.json());
 
 let dbConnected = false;
 
@@ -28,6 +30,7 @@ app.use(async (req, res, next) => {
 });
 
 app.use('/mail', mailRoute);
+app.use('/user', userRoute);
 
 app.get('/', (req, res) => {
 	res.status(200).json({ message: 'm-mail API is running' });

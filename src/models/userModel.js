@@ -22,14 +22,8 @@ const userSchema = new mongoose.Schema(
 		},
 		tempMail: [
 			{
-				email: {
-					type: String,
-				},
-				messageId: {
-					type: mongoose.Schema.Types.ObjectId,
-					ref: 'Email',
-				},
-			},
+				type: String,
+			}
 		],
 	},
 	{ timestamps: true },

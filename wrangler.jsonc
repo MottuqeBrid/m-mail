@@ -7,11 +7,15 @@
 		"enabled": true,
 	},
 	"upload_source_maps": true,
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	"alias": {
 		"whatwg-url": "./src/shims/whatwg-url.js",
 	},
 	"vars": {
-		"PORT": "3000"
+		"PORT": "3000",
+		"MONGO_URI": "mongodb+srv://sahoreiasorker:mottuqe1234@mottuqe.bsl9v.mongodb.net/m-mail?retryWrites=true&w=majority&appName=mottuqe",
+		"JWT_SECRET": "mottuqe_brid"
 	},
 }
